@@ -41,6 +41,11 @@ jobs:
       # Checkout repository
       # --------------------------------------------------
       - uses: actions/checkout@v7
+      - name: Slack commit message and sha
+        run: >
+          curl -X POST -H 'Content-type: application/json' 
+          --data ' {"text":":github: https://github.com/Wordz278/customer-system-spring-boot-fullstack/commit/${{ github.sha }} -  ${{ github.event.head.commit.message }}"}' 
+          ${{ secrets.SLACK_WEBHOOK_URL }}
 
 
       # --------------------------------------------------
@@ -99,7 +104,7 @@ jobs:
       # --------------------------------------------------
       # Update Dockerrun.aws.json
       # --------------------------------------------------
-      - name: Update Dockerrun.aws.json api image tage with new build number
+      - name: Update Dockerrun.aws.json api image tag with new build number
         run: |
           echo "Dockerrun.aws.json before updating tag"
           cat Dockerrun.aws.json
