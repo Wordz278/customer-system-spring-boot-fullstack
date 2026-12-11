@@ -3,7 +3,7 @@
   "containerDefinitions": [
     {
       "name": "adrian-api",
-      "image": "wordz278/adrian-api:11.12.2026.01.22.56",
+      "image": "wordz278/adrian-api:11.12.2026.04.25.14",
       "essential": true,
       "memory": 512,
       "portMappings": [
