@@ -4,7 +4,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
-import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
 import static org.mockito.Mockito.verify;
@@ -51,8 +50,8 @@ class CustomerJPADataAccessServiceTest {
     void insertCustomer() {
         //Given
         Customer customer = new Customer(
-                1, "Ali", "ali@gmail.com", 2
-        );
+                1, "Ali", "ali@gmail.com", 2,
+                Gender.MALE);
 
         //When
         underTest.insertCustomer(customer);
@@ -99,7 +98,7 @@ class CustomerJPADataAccessServiceTest {
     @Test
     void updateCustomer() {
         //Given
-        Customer customer = new Customer(1,"Ali","ali@gmail.com", 2);
+        Customer customer = new Customer(1,"Ali","ali@gmail.com", 2, Gender.MALE);
 
         //When
         underTest.updateCustomer(customer);
