@@ -48,16 +48,17 @@ export default function CardWithImage({id, name, email, age, gender, imageNumber
 
                 <Flex justify="center" mt="-12">
                     <Avatar.Root
-                        size="xl"
+                        width="100px"
+                        height="100px"
                         border="2px solid"
                         borderColor="white"
                     >
                         <Avatar.Fallback name="John Doe" />
                         <Avatar.Image
                             src={
-                            `https://randomuser.me/api/portraits/thumb/${randomUserGender}/${imageNumber}.jpg`
+                            `https://randomuser.me/api/portraits/${randomUserGender}/${imageNumber}.jpg`
                             }
-                            alt="John Doe"
+                            alt="Author"
                         />
                     </Avatar.Root>
                 </Flex>
