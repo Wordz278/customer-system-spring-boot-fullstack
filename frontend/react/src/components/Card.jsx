@@ -1,3 +1,6 @@
+
+import { useState } from "react";
+
 import {
     Heading,
     Avatar,
@@ -7,11 +10,21 @@ import {
     Flex,
     Text,
     Stack,
-    Tag
+    Tag,
+    Button,
+    Dialog,
+    Portal,
+    CloseButton
 } from "@chakra-ui/react";
+import {deleteCustomer} from "../services/client.js";
+import {errorNotification, successNotification} from "../services/notification.js";
 
-export default function CardWithImage({id, name, email, age, gender, imageNumber}) {
+export default function CardWithImage({id, name, email, age, gender, imageNumber, fetchCustomers}) {
+
     const randomUserGender = gender === "MALE" ? "men" : "women";
+
+    const [isOpen, setIsOpen] = useState(false);
+
     return (
         <Center py={6}>
             <Box
@@ -48,10 +61,10 @@ export default function CardWithImage({id, name, email, age, gender, imageNumber
 
                 <Box p={6}>
                     <Stack gap={2} align="center" mb={5}>
-                        <Tag.Root borderRadius={"full"}>
+                        <Tag.Root borderRadius="full">
                             <Tag.Label>{id}</Tag.Label>
                         </Tag.Root>
-                        <Heading fontSize="2xl" fontWeight={500} fontFamily="body">
+                        <Heading fontSize="2xl" fontWeight={500}>
                             {name}
                         </Heading>
 
@@ -59,6 +72,78 @@ export default function CardWithImage({id, name, email, age, gender, imageNumber
                         <Text color="gray.500">Age {age} | {gender}</Text>
                     </Stack>
                 </Box>
+
+                <Stack m={8}>
+                    <Button
+                        mt={8}
+                        colorPalette="red"
+                        rounded="full"
+                        onClick={() => setIsOpen(true)}
+                    >
+                        Delete
+                    </Button>
+
+                    <Dialog.Root
+                        role="alertdialog"
+                        open={isOpen}
+                        onOpenChange={(e) => setIsOpen(e.open)}
+                    >
+                        <Portal>
+                            <Dialog.Backdrop />
+
+                            <Dialog.Positioner>
+                                <Dialog.Content>
+                                    <Dialog.Header>
+                                        <Dialog.Title>
+                                            Delete Customer
+                                        </Dialog.Title>
+                                    </Dialog.Header>
+
+                                    <Dialog.Body>
+                                        Are you sure you want to delete {name}? You can't undo this
+                                        action afterwards.
+                                    </Dialog.Body>
+
+                                    <Dialog.Footer>
+                                        <Dialog.ActionTrigger asChild>
+                                            <Button variant="outline">
+                                                Cancel
+                                            </Button>
+                                        </Dialog.ActionTrigger>
+
+                                        <Button
+                                            colorPalette="red"
+                                            onClick={ ()=> {
+                                                deleteCustomer(id)
+                                                    .then(res => {
+                                                        console.log(res)
+                                                        successNotification(
+                                                            'Customer deleted',
+                                                            `${name} was successfully deleted`
+                                                        )
+                                                        fetchCustomers();
+                                                    }).catch(err => {
+                                                        errorNotification(
+                                                            err.code,
+                                                            err.response.data.message
+                                                        )
+                                                }).finally( ()=> {
+                                                    setSubmitting(false);
+                                                })
+                                            }}
+                                        >
+                                            Delete
+                                        </Button>
+                                    </Dialog.Footer>
+
+                                    <Dialog.CloseTrigger asChild>
+                                        <CloseButton size="sm" />
+                                    </Dialog.CloseTrigger>
+                                </Dialog.Content>
+                            </Dialog.Positioner>
+                        </Portal>
+                    </Dialog.Root>
+                </Stack>
             </Box>
         </Center>
     );
