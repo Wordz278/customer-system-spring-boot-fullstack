@@ -18,6 +18,7 @@ import {
 } from "@chakra-ui/react";
 import {deleteCustomer} from "../services/client.js";
 import {errorNotification, successNotification} from "../services/notification.js";
+import UpdateCustomerDrawer from "./UpdateCustomerDrawer.jsx";
 
 export default function CardWithImage({id, name, email, age, gender, imageNumber, fetchCustomers}) {
 
@@ -29,9 +30,11 @@ export default function CardWithImage({id, name, email, age, gender, imageNumber
         <Center py={6}>
             <Box
                 maxW="300px"
+                minW="300px"
                 w="full"
+                m={2}
                 bg="white"
-                boxShadow="2xl"
+                boxShadow="lg"
                 borderRadius="md"
                 overflow="hidden"
             >
@@ -73,76 +76,84 @@ export default function CardWithImage({id, name, email, age, gender, imageNumber
                     </Stack>
                 </Box>
 
-                <Stack m={8}>
-                    <Button
-                        mt={8}
-                        colorPalette="red"
-                        rounded="full"
-                        onClick={() => setIsOpen(true)}
-                    >
-                        Delete
-                    </Button>
+                <Stack direction={'row'} justify={'center'} spacing={6} p={4}>
+                    <Stack>
+                        <UpdateCustomerDrawer
+                            initialValues={{ name, email, age }}
+                            customerId={id}
+                            fetchCustomers={fetchCustomers}
+                        />
+                    </Stack>
+                    <Stack>
+                        <Button
+                            colorPalette="red"
+                            rounded="full"
+                            onClick={() => setIsOpen(true)}
+                        >
+                            Delete
+                        </Button>
 
-                    <Dialog.Root
-                        role="alertdialog"
-                        open={isOpen}
-                        onOpenChange={(e) => setIsOpen(e.open)}
-                    >
-                        <Portal>
-                            <Dialog.Backdrop />
+                        <Dialog.Root
+                            role="alertdialog"
+                            open={isOpen}
+                            onOpenChange={(e) => setIsOpen(e.open)}
+                        >
+                            <Portal>
+                                <Dialog.Backdrop />
 
-                            <Dialog.Positioner>
-                                <Dialog.Content>
-                                    <Dialog.Header>
-                                        <Dialog.Title>
-                                            Delete Customer
-                                        </Dialog.Title>
-                                    </Dialog.Header>
+                                <Dialog.Positioner>
+                                    <Dialog.Content>
+                                        <Dialog.Header>
+                                            <Dialog.Title>
+                                                Delete Customer
+                                            </Dialog.Title>
+                                        </Dialog.Header>
 
-                                    <Dialog.Body>
-                                        Are you sure you want to delete {name}? You can't undo this
-                                        action afterwards.
-                                    </Dialog.Body>
+                                        <Dialog.Body>
+                                            Are you sure you want to delete {name}? You can't undo this
+                                            action afterwards.
+                                        </Dialog.Body>
 
-                                    <Dialog.Footer>
-                                        <Dialog.ActionTrigger asChild>
-                                            <Button variant="outline">
-                                                Cancel
-                                            </Button>
-                                        </Dialog.ActionTrigger>
+                                        <Dialog.Footer>
+                                            <Dialog.ActionTrigger asChild>
+                                                <Button variant="outline">
+                                                    Cancel
+                                                </Button>
+                                            </Dialog.ActionTrigger>
 
-                                        <Button
-                                            colorPalette="red"
-                                            onClick={ ()=> {
-                                                deleteCustomer(id)
-                                                    .then(res => {
-                                                        console.log(res)
-                                                        successNotification(
-                                                            'Customer deleted',
-                                                            `${name} was successfully deleted`
-                                                        )
-                                                        fetchCustomers();
-                                                    }).catch(err => {
+                                            <Button
+                                                colorPalette="red"
+                                                onClick={ ()=> {
+                                                    deleteCustomer(id)
+                                                        .then(res => {
+                                                            console.log(res)
+                                                            successNotification(
+                                                                'Customer deleted',
+                                                                `${name} was successfully deleted`
+                                                            )
+                                                            fetchCustomers();
+                                                        }).catch(err => {
                                                         errorNotification(
                                                             err.code,
                                                             err.response.data.message
                                                         )
-                                                }).finally( ()=> {
-                                                    setSubmitting(false);
-                                                })
-                                            }}
-                                        >
-                                            Delete
-                                        </Button>
-                                    </Dialog.Footer>
+                                                    }).finally( ()=> {
+                                                        setSubmitting(false);
+                                                    })
+                                                }}
+                                            >
+                                                Delete
+                                            </Button>
+                                        </Dialog.Footer>
 
-                                    <Dialog.CloseTrigger asChild>
-                                        <CloseButton size="sm" />
-                                    </Dialog.CloseTrigger>
-                                </Dialog.Content>
-                            </Dialog.Positioner>
-                        </Portal>
-                    </Dialog.Root>
+                                        <Dialog.CloseTrigger asChild>
+                                            <CloseButton size="sm" />
+                                        </Dialog.CloseTrigger>
+                                    </Dialog.Content>
+                                </Dialog.Positioner>
+                            </Portal>
+                        </Dialog.Root>
+                    </Stack>
                 </Stack>
             </Box>
         </Center>

@@ -8,7 +8,7 @@ import {
     Portal
 } from "@chakra-ui/react";
 
-import CreateCustomerForm from "./CreateCustomerForm.jsx";
+import UpdateCustomerForm from "./UpdateCustomerForm.jsx";
 
 const AddIcon = () => (
     <span>+</span>
@@ -18,7 +18,7 @@ const CloseIcon = () => (
     <span>x</span>
 );
 
-const CreateCustomerDrawer = ({fetchCustomers}) => {
+const UpdateCustomerDrawer = ({ fetchCustomers, initialValues, customerId }) => {
 
     const [open, setOpen] = useState(false);
 
@@ -32,13 +32,13 @@ const CreateCustomerDrawer = ({fetchCustomers}) => {
 
             <Drawer.Trigger asChild>
                 <Button
-                    colorPalette="teal"
+                    bg={'gray.200'}
+                    color="black"
+                    rounded={'full'}
                     display="inline-flex"
                     alignItems="center"
-                    gap={2}
                 >
-                    <AddIcon />
-                    Create Customer
+                    Update Customer
                 </Button>
             </Drawer.Trigger>
 
@@ -54,7 +54,7 @@ const CreateCustomerDrawer = ({fetchCustomers}) => {
 
                         <Drawer.Header>
                             <Drawer.Title>
-                                Create new customer
+                                Update customer
                             </Drawer.Title>
                         </Drawer.Header>
 
@@ -64,8 +64,10 @@ const CreateCustomerDrawer = ({fetchCustomers}) => {
                         </Drawer.CloseTrigger>
 
                         <Drawer.Body flex="1">
-                            <CreateCustomerForm
+                            <UpdateCustomerForm
                                 fetchCustomers={fetchCustomers}
+                                initialValues={initialValues}
+                                customerId={customerId}
                             />
                         </Drawer.Body>
 
@@ -91,4 +93,4 @@ const CreateCustomerDrawer = ({fetchCustomers}) => {
     );
 };
 
-export default CreateCustomerDrawer;
+export default UpdateCustomerDrawer;

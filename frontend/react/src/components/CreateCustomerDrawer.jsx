@@ -18,7 +18,7 @@ const CloseIcon = () => (
     <span>x</span>
 );
 
-const DrawerForm = ({fetchCustomers}) => {
+const CreateCustomerDrawer = ({fetchCustomers}) => {
 
     const [open, setOpen] = useState(false);
 
@@ -91,4 +91,4 @@ const DrawerForm = ({fetchCustomers}) => {
     );
 };
 
-export default DrawerForm;
+export default CreateCustomerDrawer;
