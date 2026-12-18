@@ -1,66 +1,122 @@
+
 name: CD - Deploy React Frontend
 
 on:
   workflow_dispatch:
   push:
-   branches:
-     - master
-   paths:
-     - frontend/react/**
+    branches:
+      - master
+    paths:
+      - frontend/react/**
+
+# Prevent overlapping deployments to the same Elastic Beanstalk environment.
+concurrency:
+  group: elastic-beanstalk-deployment
+  cancel-in-progress: false
+
+permissions:
+  contents: write
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+
     defaults:
       run:
         working-directory: ./frontend/react
 
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
       - name: Slack commit message and sha
         run: >
           curl -X POST -H 'Content-type: application/json'
-          --data '{"text":"github: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.commit }}'
-          ${{ secrets.SLACK_WEBHOOK_URL }}
-      - name: Send Slack Message
+          --data '{"text":"github: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.commit }}"}'
+          "${{ secrets.SLACK_WEBHOOK_URL }}"
+
+      - name: Send Slack Message - Deployment Started
         run: >
-          curl -X POST -H 'Content-type: application/json'
-          --data '{"text":"Deployment started :progess_bar: :fingercrossed:"}'
-          ${{ secrets.SLACK_WEBHOOK_URL }}
+          curl -fsS -X POST -H 'Content-type: application/json'
+          --data '{"text":"Deployment started :progress_bar: :fingercrossed:"}'
+          "${{ secrets.SLACK_WEBHOOK_URL }}"
+
       - name: Set build number
         id: build-number
-        run: echo "BUILD_NUMBER=$(date '+%d.%m.%Y.%H.%M.%S')" >> $GITHUB_OUTPUT
+        run: echo "BUILD_NUMBER=$(date '+%d.%m.%Y.%H.%M.%S')" >> "$GITHUB_OUTPUT"
+
       - name: Login to Docker Hub
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
+
       - name: Docker Build and Push
         run: |
           chmod +x ../../.ci/build-publish.sh
+
           USERNAME=wordz278 \
           REPO=adrian-react \
           TAG=${{ steps.build-number.outputs.BUILD_NUMBER }} \
           ../../.ci/build-publish.sh . \
           --build-arg api_base_url=http://adrian-api-env.eba-2qgz2vjx.af-south-1.elasticbeanstalk.com:8080
-      - name: Send Slack Message
+
+      - name: Send Slack Message - Docker Image
         run: >
-          curl -X POST -H 'Content-type: application/json'
-          --data '{"text":":docker: Image tag:${{steps.build-number.outputs.BUILD_NUMBER}} pushed to https://hub.docker.com/repositories/wordz278'
-          ${{ secrets.SLACK_WEBHOOK_URL }}
+          curl -fsS -X POST -H 'Content-type: application/json'
+          --data '{"text":":docker: Image tag: ${{ steps.build-number.outputs.BUILD_NUMBER }} pushed to https://hub.docker.com/repositories/wordz278"}'
+          "${{ secrets.SLACK_WEBHOOK_URL }}"
 
       - name: Update Dockerrun.aws.json react image tag with new build number
         run: |
           echo "Dockerrun.aws.json before updating tag"
           cat ../../Dockerrun.aws.json
-          sed -i -E 's_(wordz278/adrian-react:)([^"]*)_\1'${{steps.build-number.outputs.BUILD_NUMBER}}'_' ../../Dockerrun.aws.json
+
+          sed -i -E \
+            's_(wordz278/adrian-react:)([^"]*)_\1${{ steps.build-number.outputs.BUILD_NUMBER }}_' \
+            ../../Dockerrun.aws.json
+
           echo "Dockerrun.aws.json after updating tag"
           cat ../../Dockerrun.aws.json
-      - name: Send Slack Message
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.EB_REGION }}
+
+      - name: Wait for Elastic Beanstalk environment to become Ready
+        run: |
+          echo "Checking Elastic Beanstalk environment status..."
+
+          for i in {1..30}; do
+            STATUS=$(aws elasticbeanstalk describe-environments \
+              --environment-names "${{ secrets.EB_ENVIRONMENT_NAME }}" \
+              --query 'Environments[0].Status' \
+              --output text)
+
+            echo "Attempt $i/30 - Environment status: $STATUS"
+
+            if [ "$STATUS" = "Ready" ]; then
+              echo "Environment is Ready. Proceeding with deployment."
+              exit 0
+            fi
+
+            echo "Environment is not Ready yet. Waiting 20 seconds..."
+            sleep 20
+          done
+
+          echo "Environment did not become Ready within 10 minutes."
+          exit 1
+
+      - name: Send Slack Message - Deployment Starting
         run: >
-          curl -X POST 'Content-type: application/json'
-          --data '{"text":":aws: Starting deployment to Elastic Beanstalk"}'
-          ${{ secrets.SLACK_WEBHOOK_URL }}
+          curl -fsS -X POST -H 'Content-type: application/json'
+          --data '{"text":":aws: Elastic Beanstalk environment is Ready. Starting deployment."}'
+          "${{ secrets.SLACK_WEBHOOK_URL }}"
+
       - name: Deploy to Elastic Beanstalk
         uses: einaregilsson/beanstalk-deploy@v22
         with:
@@ -69,30 +125,32 @@ jobs:
           application_name: ${{ secrets.EB_APPLICATION_NAME }}
           environment_name: ${{ secrets.EB_ENVIRONMENT_NAME }}
           version_label: ${{ steps.build-number.outputs.BUILD_NUMBER }}
-          version_description: ${{ github.SHA }}
+          version_description: ${{ github.sha }}
           region: ${{ secrets.EB_REGION }}
           deployment_package: Dockerrun.aws.json
           wait_for_deployment: 60
-      - name: Send Slack Message
-        run: >
-          curl -X POST -H 'Content-type: application/json'
-          --data '{"text":":githubloading: Committing to repo https://github.com/Wordz278/customer-system-spring-boot-fullstack/"}' 
-          ${{ secrets.SLACK_WEBHOOK_URL }}
+
       - name: Commit and push Dockerrun.aws.json
         run: |
-          git config user.name github-actions
-          git config user.email github-actions@github.com
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+
           git add ../../Dockerrun.aws.json
-          git commit -m "Update Dockerrun.aws.json docker image with new tag ${{ steps.build-number.outputs.BUILD_NUMBER }}"
+
+          git commit -m "ci: update React Docker image tag to ${{ steps.build-number.outputs.BUILD_NUMBER }}"
+
           git push
-      - name: Send Slack Message
+
+      - name: Send Slack Message - Deployment Successful
+        if: success()
         run: >
-          curl -X POST -H 'Content-type: application/json' 
-          --data ' {"text":"Deployment and commit completed :github_check_mark: :part_blob: - http://adrian-api-env.eba-2qgz2vjx.af-south-1.elasticbeanstalk.com/"} ' 
-          ${{ secrets.SLACK_WEBHOOK_URL }}
-      - name: Send Slack Message
+          curl -fsS -X POST -H 'Content-type: application/json'
+          --data '{"text":":github_check_mark: Frontend deployment completed successfully - http://adrian-api-env.eba-2qgz2vjx.af-south-1.elasticbeanstalk.com/"}'
+          "${{ secrets.SLACK_WEBHOOK_URL }}"
+
+      - name: Send Slack Message - Job Status
         if: always()
         run: >
-          curl -X POST -H 'Content-type: application/json' 
-          --data '{"text":"Job Status ${{ job.status }}"}'
-          ${{ secrets.SLACK_WEBHOOK_URL }}
+          curl -fsS -X POST -H 'Content-type: application/json'
+          --data '{"text":"Job Status: ${{ job.status }}"}'
+          "${{ secrets.SLACK_WEBHOOK_URL }}"
