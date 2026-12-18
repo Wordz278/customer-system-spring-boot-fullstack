@@ -51,7 +51,7 @@ const NavItem = ({ icon: IconComponent, children }) => {
             gap="4"
             textDecoration="none"
             _hover={{
-                bg: "yellow.400",
+                bg: "green.400",
                 color: "white",
             }}
         >
