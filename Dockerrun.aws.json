@@ -15,7 +15,7 @@
     },
     {
       "name": "adrian-api",
-      "image": "wordz278/adrian-api:15.12.2026.01.34.17",
+      "image": "wordz278/adrian-api:18.12.2026.16.41.00",
       "essential": true,
       "memory": 512,
       "portMappings": [
