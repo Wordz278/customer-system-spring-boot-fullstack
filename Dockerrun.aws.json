@@ -3,7 +3,7 @@
   "containerDefinitions": [
     {
       "name": "adrian-react",
-      "image": "wordz278/adrian-react:18.12.2026.17.31.20",
+      "image": "wordz278/adrian-react:18.12.2026.19.13.03",
       "essential": true,
       "memory": 256,
       "portMappings": [
